@@ -4,7 +4,16 @@ All notable changes to WindowLayout are documented here.
 
 ## [Unreleased]
 
-No user-facing changes since v1.3.3.
+No user-facing changes since v1.4.0.
+
+## [1.4.0] – 2026-12-01
+
+### Added
+- Layouts remember which desktop (Space) each window is on, and restoring moves windows back to it (macOS 26.4 or later). Can be turned off with **Restore desktops (Spaces)**. Based on [VDeskLayout](https://github.com/cortado/VDeskLayout) by [Cortado](https://github.com/cortado).
+
+### Changed
+- Restoring identifies each saved window by window ID, then title and size, instead of using the closest-sized window in the application.
+- Manual restore runs in the background; the confirmation is shown when it finishes.
 
 ## [1.3.3] – 2026-08-17
 
@@ -59,7 +68,8 @@ No user-facing changes since v1.3.3.
 ### Added
 - Initial release of the WindowLayout menu bar app for saving and restoring window layouts.
 
-[Unreleased]: https://github.com/gesm1s/WindowLayout/compare/v1.3.3...HEAD
+[Unreleased]: https://github.com/gesm1s/WindowLayout/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/gesm1s/WindowLayout/compare/v1.3.3...v1.4.0
 [1.3.3]: https://github.com/gesm1s/WindowLayout/compare/v1.3.2...v1.3.3
 [1.3.2]: https://github.com/gesm1s/WindowLayout/compare/v1.3.1...v1.3.2
 [1.3.1]: https://github.com/gesm1s/WindowLayout/compare/v1.3.0...v1.3.1

@@ -90,7 +90,14 @@ To launch WindowLayout automatically:
 
 ### macOS Spaces
 
-WindowLayout saves and restores window position and size, but it does not move windows between macOS Spaces (desktops). macOS decides which Space an application opens in; once it is there, WindowLayout can restore its window geometry.
+On macOS 26.4 or later, WindowLayout also remembers which desktop (Space) each window was on and moves it back when restoring. Turn this off with **Restore desktops (Spaces)** in the menu.
+
+- Desktops are identified by display and their order in Mission Control, so turn off **Automatically rearrange Spaces based on most recent use** (System Settings → Desktop & Dock → Mission Control).
+- Desktops are not created automatically. If a saved desktop no longer exists, the window keeps its current desktop.
+- Full-screen windows, minimized windows, and windows assigned to all desktops are not moved.
+- Window IDs change when an application restarts; WindowLayout then matches windows by title and size.
+- This uses undocumented macOS APIs and may stop working after a macOS update. If they are unavailable, WindowLayout restores position and size only, and the menu item shows **not supported**.
+- Layouts saved with earlier versions don't contain desktop information. Save them again to include it.
 
 ## Files
 
@@ -100,7 +107,11 @@ WindowLayout saves and restores window position and size, but it does not move w
 | `setup.py` | py2app build configuration |
 | `gen_icon.py` | Generates the app icon (`WindowLayout.icns`) |
 | `~/.window_layouts.json` | Saved layouts (created at runtime) |
-| `~/.window_layouts_settings.json` | Settings — auto-restore and diagnostics toggles (created at runtime) |
+| `~/.window_layouts_settings.json` | Settings — auto-restore, desktop restore and diagnostics toggles (created at runtime) |
+
+## Credits
+
+Desktop (Spaces) restore is based on the approach worked out by [Cortado](https://github.com/cortado) in [VDeskLayout](https://github.com/cortado/VDeskLayout) (MIT License), which in turn builds on [spacemove](https://github.com/leeovery/spacemove) by Lee Overy (MIT License). Thanks!
 
 ## License
 
