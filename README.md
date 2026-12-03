@@ -62,7 +62,7 @@ The app will be in `dist/WindowLayout.app`.
 ## Usage
 
 1. **Launch** — A small window icon appears in your menu bar
-2. **Save a layout** — Arrange your windows how you like, then click the menu bar icon → **Save layout...** → enter a name
+2. **Save a layout** — Arrange your windows how you like, then click the menu bar icon → **Save layout...** → enter a name, or pick a layout under **Existing layouts…** to update it
 3. **Restore a layout** — Click the menu bar icon → select a saved layout
 4. **Auto-restore on display change** — When you connect/disconnect a monitor and there's exactly one saved layout matching that display config, it restores automatically
 5. **Auto-restore on startup** — If enabled (on by default), WindowLayout waits 30 seconds after launch to let apps open, then repositions windows to match your saved layout. Adjust the delay in the menu under **Startup restore delay...**.
@@ -72,7 +72,9 @@ The app will be in `dist/WindowLayout.app`.
 
 ### Permissions
 
-On first use, macOS will prompt you to grant **Accessibility** permissions (System Settings → Privacy & Security → Accessibility). This is required for WindowLayout to move and resize windows belonging to other apps.
+WindowLayout needs **Accessibility** permissions (System Settings → Privacy & Security → Accessibility) to move and resize windows belonging to other apps. Add WindowLayout to the list with **+** and switch it on. If access is missing, WindowLayout tells you at startup.
+
+> **After every update:** remove WindowLayout from the Accessibility list (**–**) and add it again (**+**). macOS ties the permission to the exact app build, so the old entry stops working after an update even though it still appears switched on.
 
 ### Start at login
 

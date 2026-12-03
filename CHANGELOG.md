@@ -4,11 +4,21 @@ All notable changes to WindowLayout are documented here.
 
 ## [Unreleased]
 
-No user-facing changes since v1.4.0.
+No user-facing changes since v1.4.1.
+
+## [1.4.1] – 2026-12-03
+
+### Added
+- If WindowLayout lacks Accessibility access at startup, it explains how to fix it. After an update you have to remove WindowLayout from the Accessibility list and add it again. The update dialog says this too.
+
+### Fixed
+- Opening closed applications during a restore no longer switches you to another desktop.
+- You can type a layout name in the save dialog straight away, without clicking first.
+- The save dialog shows full names for existing layouts. Pick one from **Existing layouts…** to update it.
 
 ## [1.4.0] – 2026-12-01
 
-### Added
+ ### Added
 - Layouts remember which desktop (Space) each window is on, and restoring moves windows back to it (macOS 26.4 or later). Can be turned off with **Restore desktops (Spaces)**. Based on [VDeskLayout](https://github.com/cortado/VDeskLayout) by [Cortado](https://github.com/cortado).
 
 ### Changed
@@ -68,7 +78,8 @@ No user-facing changes since v1.4.0.
 ### Added
 - Initial release of the WindowLayout menu bar app for saving and restoring window layouts.
 
-[Unreleased]: https://github.com/gesm1s/WindowLayout/compare/v1.4.0...HEAD
+[Unreleased]: https://github.com/gesm1s/WindowLayout/compare/v1.4.1...HEAD
+[1.4.1]: https://github.com/gesm1s/WindowLayout/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/gesm1s/WindowLayout/compare/v1.3.3...v1.4.0
 [1.3.3]: https://github.com/gesm1s/WindowLayout/compare/v1.3.2...v1.3.3
 [1.3.2]: https://github.com/gesm1s/WindowLayout/compare/v1.3.1...v1.3.2

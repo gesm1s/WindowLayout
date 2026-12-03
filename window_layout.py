@@ -16,7 +16,7 @@ import time
 import threading
 import urllib.request
 
-APP_VERSION = "1.4.0"
+APP_VERSION = "1.4.1"
 GITHUB_REPO = "gesm1s/WindowLayout"
 
 import objc
@@ -30,7 +30,6 @@ from ApplicationServices import (
     AXValueCreate,
     AXValueGetValue,
     AXIsProcessTrusted,
-    AXIsProcessTrustedWithOptions,
     kAXValueTypeCGPoint,
     kAXValueTypeCGSize,
 )
@@ -354,25 +353,39 @@ _ax_available = None  # None = untested, True/False = cached result
 
 
 def check_ax_permission():
-    """Test if we have Accessibility permission. Prompt if not granted."""
+    """Test if we have Accessibility permission."""
     global _ax_available
     try:
-        trusted = AXIsProcessTrusted()
-        if not trusted:
-            # Show macOS permission dialog automatically
-            opts = {"AXTrustedCheckOptionPrompt": True}
-            trusted = AXIsProcessTrustedWithOptions(opts)
-        _ax_available = bool(trusted)
+        _ax_available = bool(AXIsProcessTrusted())
         if _ax_available:
             log.info("Accessibility permission: GRANTED")
         else:
             log.warning("Accessibility permission: DENIED")
-            log.warning("   Fix: System Settings > Privacy & Security > Accessibility > enable WindowLayout")
+            log.warning("   Fix: System Settings > Privacy & Security > Accessibility > remove and re-add WindowLayout")
     except Exception as e:
         # Fall back to probe method
         _ax_available = _probe_ax_permission()
     _log_handler.flush()
     return _ax_available
+
+
+AX_SETTINGS_URL = "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"
+
+
+def show_ax_permission_alert():
+    alert = AppKit.NSAlert.alloc().init()
+    alert.setMessageText_("WindowLayout needs Accessibility access")
+    alert.setInformativeText_(
+        "Open System Settings → Privacy & Security → Accessibility.\n\n"
+        "If WindowLayout is already in the list, select it and remove it (–), then add it "
+        "again (+) from the Applications folder. After an update the old entry stops "
+        "working, even if it is still switched on.\n\n"
+        "Until then, WindowLayout can't move or resize windows."
+    )
+    alert.addButtonWithTitle_("Open Settings")
+    alert.addButtonWithTitle_("Later")
+    if _run_modal(alert) == AppKit.NSAlertFirstButtonReturn:
+        AppKit.NSWorkspace.sharedWorkspace().openURL_(AppKit.NSURL.URLWithString_(AX_SETTINGS_URL))
 
 
 def _probe_ax_permission():
@@ -670,12 +683,40 @@ def save_settings(data):
 
 # ── Dialogs ──────────────────────────────────────────────────────
 
+def _run_modal(alert, first_responder=None):
+    # A menu bar (accessory) app is not active by default, so its dialogs would not
+    # receive keyboard input until clicked.
+    AppKit.NSApp.activateIgnoringOtherApps_(True)
+    if first_responder is not None:
+        alert.layout()
+        alert.window().setInitialFirstResponder_(first_responder)
+        alert.window().makeFirstResponder_(first_responder)
+    return alert.runModal()
+
 def show_alert(message, info=""):
     alert = AppKit.NSAlert.alloc().init()
     alert.setMessageText_(message)
     if info:
         alert.setInformativeText_(info)
-    alert.runModal()
+    _run_modal(alert)
+
+
+class _LayoutPicker(AppKit.NSObject):
+    """Fills the name field when an existing layout is picked from the popup."""
+
+    def initWithField_(self, field):
+        self = objc.super(_LayoutPicker, self).init()
+        if self is None:
+            return None
+        self.field = field
+        return self
+
+    @objc.IBAction
+    def pick_(self, sender):
+        if sender.indexOfSelectedItem() > 0:
+            self.field.setStringValue_(sender.titleOfSelectedItem())
+        self.field.window().makeFirstResponder_(self.field)
+
 
 def show_layout_name_dialog(title, message, layout_names, default_text=""):
     alert = AppKit.NSAlert.alloc().init()
@@ -683,14 +724,29 @@ def show_layout_name_dialog(title, message, layout_names, default_text=""):
     alert.setInformativeText_(message)
     alert.addButtonWithTitle_("Save")
     alert.addButtonWithTitle_("Cancel")
-    field = AppKit.NSComboBox.alloc().initWithFrame_(AppKit.NSMakeRect(0, 0, 300, 26))
-    field.setEditable_(True)
-    field.setCompletes_(True)
-    field.addItemsWithObjectValues_(sorted(layout_names, key=str.casefold))
+    names = sorted(layout_names, key=str.casefold)
+    width = 300
+    container = AppKit.NSView.alloc().initWithFrame_(
+        AppKit.NSMakeRect(0, 0, width, 58 if names else 24))
+    field = AppKit.NSTextField.alloc().initWithFrame_(AppKit.NSMakeRect(0, 0, width, 24))
+    field.setPlaceholderString_("New layout name")
     field.setStringValue_(default_text)
-    alert.setAccessoryView_(field)
-    alert.window().setInitialFirstResponder_(field)
-    if alert.runModal() == AppKit.NSAlertFirstButtonReturn:
+    container.addSubview_(field)
+    picker = None
+    if names:
+        # A popup menu always shows full names, unlike the NSComboBox list.
+        popup = AppKit.NSPopUpButton.alloc().initWithFrame_pullsDown_(
+            AppKit.NSMakeRect(0, 32, width, 26), False)
+        popup.addItemWithTitle_("Existing layouts…")
+        for name in names:
+            popup.menu().addItemWithTitle_action_keyEquivalent_(name, None, "")
+        picker = _LayoutPicker.alloc().initWithField_(field)
+        popup.setTarget_(picker)
+        popup.setAction_("pick:")
+        container.addSubview_(popup)
+    alert.setAccessoryView_(container)
+    result = _run_modal(alert, field)  # picker stays referenced until here (popup targets are weak)
+    if result == AppKit.NSAlertFirstButtonReturn:
         return field.stringValue()
     return None
 
@@ -700,7 +756,7 @@ def show_confirm(title, message, confirm_title="Delete"):
     alert.setInformativeText_(message)
     alert.addButtonWithTitle_(confirm_title)
     alert.addButtonWithTitle_("Cancel")
-    return alert.runModal() == AppKit.NSAlertFirstButtonReturn
+    return _run_modal(alert) == AppKit.NSAlertFirstButtonReturn
 
 def show_text_input_dialog(title, message, default_text):
     alert = AppKit.NSAlert.alloc().init()
@@ -711,8 +767,7 @@ def show_text_input_dialog(title, message, default_text):
     field = AppKit.NSTextField.alloc().initWithFrame_(AppKit.NSMakeRect(0, 0, 120, 24))
     field.setStringValue_(default_text)
     alert.setAccessoryView_(field)
-    alert.window().setInitialFirstResponder_(field)
-    if alert.runModal() == AppKit.NSAlertFirstButtonReturn:
+    if _run_modal(alert, field) == AppKit.NSAlertFirstButtonReturn:
         return field.stringValue()
     return None
 
@@ -754,7 +809,7 @@ def show_diagnostics_dialog(report_text):
     alert.setInformativeText_(report_text)
     alert.addButtonWithTitle_("Copy to clipboard")
     alert.addButtonWithTitle_("Close")
-    if alert.runModal() == AppKit.NSAlertFirstButtonReturn:
+    if _run_modal(alert) == AppKit.NSAlertFirstButtonReturn:
         copy_to_clipboard(report_text)
         show_notification("WindowLayout", "Diagnostics", "Report copied to clipboard")
 
@@ -798,9 +853,14 @@ class AppDelegate(AppKit.NSObject):
 
             self._schedule_startup_restore()
             self.performSelector_withObject_afterDelay_("checkForUpdates:", None, 5.0)
+            if _ax_available is False:
+                self.performSelector_withObject_afterDelay_("showAxPermissionAlert:", None, 1.0)
         except Exception as e:
             log.exception("INIT FAILED: %s", e)
             _log_handler.flush()
+
+    def showAxPermissionAlert_(self, _ignored):
+        show_ax_permission_alert()
 
     def _startup_restore_delay(self):
         try:
@@ -884,10 +944,15 @@ class AppDelegate(AppKit.NSObject):
             return
         alert = AppKit.NSAlert.alloc().init()
         alert.setMessageText_(f"Oppdater WindowLayout til v{version}?")
-        alert.setInformativeText_("Appen lastes ned og installeres automatisk. WindowLayout starter på nytt.")
+        alert.setInformativeText_(
+            "Appen lastes ned og installeres automatisk. WindowLayout starter på nytt.\n\n"
+            "Etter oppdateringen må du gi tilgang på nytt: Systeminnstillinger → Personvern og sikkerhet → "
+            "Tilgjengelighet. Fjern WindowLayout fra listen (–) og legg den til igjen (+). "
+            "Den gamle oppføringen slutter å virke når appen erstattes."
+        )
         alert.addButtonWithTitle_("Oppdater nå")
         alert.addButtonWithTitle_("Senere")
-        if alert.runModal() != AppKit.NSAlertFirstButtonReturn:
+        if _run_modal(alert) != AppKit.NSAlertFirstButtonReturn:
             return
         threading.Thread(target=lambda: self._do_update(version), daemon=True).start()
 
@@ -1128,8 +1193,10 @@ class AppDelegate(AppKit.NSObject):
                     app = win["app"]
                     if app not in apps_seen:
                         try:
+                            # -g: launching or reopening an app must not activate it, or macOS
+                            # switches to the desktop where that app's windows are.
                             result = subprocess.run(
-                                ["open", "-a", app], capture_output=True, timeout=SUBPROCESS_TIMEOUT,
+                                ["open", "-g", "-a", app], capture_output=True, timeout=SUBPROCESS_TIMEOUT,
                             )
                             if result.returncode != 0:
                                 log.warning("Could not open %s: %s", app, result.stderr.decode("utf-8", errors="replace"))

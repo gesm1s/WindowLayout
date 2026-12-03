@@ -8,7 +8,7 @@ OPTIONS = {
         'LSUIElement': True,
         'CFBundleName': 'WindowLayout',
         'CFBundleIdentifier': 'com.gesm.windowlayout',
-        'CFBundleShortVersionString': '1.4.0',
+        'CFBundleShortVersionString': '1.4.1',
     },
     'packages': ['objc', 'AppKit', 'Quartz'],
 }
